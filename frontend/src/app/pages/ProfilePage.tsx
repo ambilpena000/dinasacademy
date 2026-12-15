@@ -13,6 +13,7 @@ import { Input } from '../components/Input';
 import { Badge } from '../components/Badge';
 import { useAuth } from '../context/AuthContext';
 import { UniversityPicker, MajorPicker } from '../components/PtnPicker';
+import { profileProblems } from '../lib/profile';
 
 export default function ProfilePage() {
   const { user, updateProfile, changePassword, refreshUser } = useAuth();
@@ -50,7 +51,7 @@ export default function ProfilePage() {
       const result = await api.uploadPhoto(small);
       // Ganti preview lokal dengan URL server
       setPhotoUrl(`${BASE_URL}${result.photoUrl}`);
-      updateProfile({ photoUrl: result.photoUrl });
+      refreshUser();
     } catch (err: any) {
       alert(err.message || 'Gagal upload foto. Coba lagi.');
       setPhotoUrl(user?.photoUrl ? `${BASE_URL}${user.photoUrl}` : null);
@@ -60,7 +61,8 @@ export default function ProfilePage() {
     }
   };
 
-  const [showAssessment, setShowAssessment] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -72,7 +74,7 @@ export default function ProfilePage() {
     school: user?.school || '',
     targetUniversity: user?.targetUniversity || '',
     targetMajor: user?.targetMajor || '',
-    targetType: user?.targetType || 'PTN' as 'PTN' | 'Sekdin',
+    targetType: (user?.targetType || '') as '' | 'PTN' | 'Sekdin',
     goals: user?.goals || ''
   });
 
@@ -86,17 +88,30 @@ export default function ProfilePage() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
   // FIX: handleSave tidak menyertakan email (tidak bisa diubah)
-  const handleSave = () => {
-    updateProfile({
-      name: formData.name,
-      phone: formData.phone,
-      school: formData.school,
-      targetUniversity: formData.targetUniversity,
-      targetMajor: formData.targetMajor,
-      targetType: formData.targetType,
-      goals: formData.goals
-    });
-    setIsEditing(false);
+  const handleSave = async () => {
+    setSaveError('');
+    const problems = profileProblems(formData);
+    if (problems.length) {
+      setSaveError('Data wajib belum lengkap: ' + problems.join(', ') + '.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateProfile({
+        name: formData.name,
+        phone: formData.phone,
+        school: formData.school,
+        targetUniversity: formData.targetUniversity,
+        targetMajor: formData.targetType === 'PTN' ? formData.targetMajor : '',
+        targetType: (formData.targetType || undefined) as 'PTN' | 'Sekdin' | undefined,
+        goals: formData.goals
+      });
+      setIsEditing(false);
+    } catch (err: any) {
+      setSaveError(err?.message || 'Gagal menyimpan profil. Coba lagi.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handlePasswordChange = async () => {
@@ -129,19 +144,6 @@ export default function ProfilePage() {
     } catch (error: any) {
       setPasswordError(error.message || 'Password lama tidak sesuai!');
     }
-  };
-
-  // FIX: handleAssessmentSave sekarang menyertakan school
-  const handleAssessmentSave = () => {
-    updateProfile({
-      phone: formData.phone,
-      school: formData.school,
-      targetUniversity: formData.targetUniversity,
-      targetMajor: formData.targetMajor,
-      targetType: formData.targetType,
-      goals: formData.goals
-    });
-    setShowAssessment(false);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -183,30 +185,6 @@ export default function ProfilePage() {
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Profile & Pengaturan</h1>
         <p className="text-gray-600">Kelola informasi akun dan preferensi kamu</p>
       </motion.div>
-
-      {/* Alert - Profile Not Completed */}
-      {!user.profileCompleted && (
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300">
-            <CardContent className="pt-6">
-              <div className="flex items-start space-x-4">
-                <div className="w-12 h-12 flex-shrink-0 rounded-full bg-yellow-500 flex items-center justify-center">
-                  <AlertCircle className="w-6 h-6 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-bold text-gray-900 mb-2">Lengkapi Profil Kamu</h4>
-                  <p className="text-sm text-gray-700 mb-4">
-                    Data profil yang lengkap membantu kami memberikan rekomendasi pembelajaran yang lebih personal!
-                  </p>
-                  <Button variant="primary" size="sm" onClick={() => setShowAssessment(true)}>
-                    Lengkapi Sekarang
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Left - Profile Card */}
@@ -326,24 +304,31 @@ export default function ProfilePage() {
                   <div className="flex space-x-2">
                     <Button variant="ghost" size="sm" onClick={() => {
                       setIsEditing(false);
+                      setSaveError('');
                       setFormData({
                         name: user?.name || '',
                         phone: user?.phone || '',
                         school: user?.school || '',
                         targetUniversity: user?.targetUniversity || '',
                         targetMajor: user?.targetMajor || '',
-                        targetType: user?.targetType || 'PTN',
+                        targetType: user?.targetType || '',
                         goals: user?.goals || ''
                       });
                     }}>Batal</Button>
-                    <Button variant="primary" size="sm" onClick={handleSave}>
-                      <Save className="w-4 h-4 mr-2" />Simpan
+                    <Button variant="primary" size="sm" onClick={handleSave} disabled={saving}>
+                      <Save className="w-4 h-4 mr-2" />{saving ? 'Menyimpan...' : 'Simpan'}
                     </Button>
                   </div>
                 )}
               </div>
             </CardHeader>
             <CardContent>
+              {saveError && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-start space-x-2">
+                  <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-red-700">{saveError}</p>
+                </div>
+              )}
               <div className="space-y-4">
                 <div className="grid md:grid-cols-2 gap-4">
                   {/* Nama Lengkap - bisa diedit */}
@@ -383,7 +368,7 @@ export default function ProfilePage() {
                     <label className="flex items-center space-x-2 text-sm font-medium text-gray-700 mb-2">
                       <School className="w-4 h-4" /><span>Asal Sekolah</span>
                     </label>
-                    <Input name="school" placeholder="SMAN 1 Jakarta" value={formData.school} onChange={handleChange} disabled={!isEditing} />
+                    <Input name="school" placeholder={isEditing ? 'Contoh: SMAN 1 Bandung' : 'Belum diisi'} value={formData.school} onChange={handleChange} disabled={!isEditing} />
                   </div>
 
                   {/* Nomor Telepon */}
@@ -391,7 +376,7 @@ export default function ProfilePage() {
                     <label className="flex items-center space-x-2 text-sm font-medium text-gray-700 mb-2">
                       <Phone className="w-4 h-4" /><span>Nomor Telepon</span>
                     </label>
-                    <Input name="phone" type="tel" placeholder="08123456789" value={formData.phone} onChange={handleChange} disabled={!isEditing} />
+                    <Input name="phone" type="tel" placeholder={isEditing ? 'Contoh: 081234567890' : 'Belum diisi'} value={formData.phone} onChange={handleChange} disabled={!isEditing} />
                   </div>
 
                   {/* Jalur Tujuan */}
@@ -442,7 +427,7 @@ export default function ProfilePage() {
                           <UniversityPicker value={formData.targetUniversity} zClass="z-20"
                               onChange={name => setFormData(f => ({...f, targetUniversity: name, targetMajor: name === f.targetUniversity ? f.targetMajor : ''}))} />
                         ) : (
-                          <Input name="targetUniversity" placeholder={formData.targetType === 'PTN' ? 'Universitas Indonesia' : 'STAN'}
+                          <Input name="targetUniversity" placeholder={!isEditing ? 'Belum diisi' : 'Contoh: PKN STAN / Polstat STIS / IPDN'}
                             value={formData.targetUniversity} onChange={handleChange} disabled={!isEditing} />
                         )}
                       </div>
@@ -456,7 +441,7 @@ export default function ProfilePage() {
                             <MajorPicker universityName={formData.targetUniversity} value={formData.targetMajor}
                               onChange={label => setFormData(f => ({...f, targetMajor: label}))} />
                           ) : (
-                            <Input name="targetMajor" placeholder="Teknik Informatika" value={formData.targetMajor} onChange={handleChange} disabled={!isEditing} />
+                            <Input name="targetMajor" placeholder="Belum diisi" value={formData.targetMajor} onChange={handleChange} disabled={!isEditing} />
                           )}
                         </div>
                       )}
@@ -468,7 +453,7 @@ export default function ProfilePage() {
                   <label className="flex items-center space-x-2 text-sm font-medium text-gray-700 mb-2">
                     <Heart className="w-4 h-4" /><span>Harapan & Motivasi</span>
                   </label>
-                  <textarea name="goals" rows={3} placeholder="Ceritakan apa motivasi dan harapanmu..."
+                  <textarea name="goals" rows={3} placeholder={isEditing ? 'Ceritakan apa motivasi dan harapanmu... (opsional)' : 'Belum diisi'}
                     value={formData.goals} onChange={handleChange} disabled={!isEditing}
                     className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all resize-none disabled:bg-gray-50 disabled:text-gray-700" />
                 </div>
@@ -564,116 +549,6 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* Modal - Lengkapi Profil */}
-      {showAssessment && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
-              <div>
-                <h3 className="text-2xl font-bold text-gray-900">Lengkapi Profil Kamu</h3>
-                <p className="text-sm text-gray-600 mt-1">Data ini membantu kami memberikan pengalaman terbaik</p>
-              </div>
-              <button onClick={() => setShowAssessment(false)}
-                className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center transition-all">
-                <X className="w-6 h-6 text-gray-600" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
-              {/* FIX: Tambah field Asal Sekolah */}
-              <div>
-                <label className="flex items-center space-x-2 text-sm font-semibold text-gray-700 mb-2">
-                  <School className="w-4 h-4" /><span>Asal Sekolah</span>
-                  <span className="text-red-500">*</span>
-                </label>
-                <Input name="school" placeholder="SMAN 1 Jakarta" value={formData.school} onChange={handleChange} />
-              </div>
-
-              {/* Nomor Telepon */}
-              <div>
-                <label className="flex items-center space-x-2 text-sm font-semibold text-gray-700 mb-2">
-                  <Phone className="w-4 h-4" /><span>Nomor Telepon</span>
-                  <span className="text-red-500">*</span>
-                </label>
-                <Input name="phone" type="tel" placeholder="08123456789" value={formData.phone} onChange={handleChange} />
-              </div>
-
-              {/* Jalur Tujuan */}
-              <div>
-                <label className="flex items-center space-x-2 text-sm font-semibold text-gray-700 mb-2">
-                  <Target className="w-4 h-4" /><span>Jalur Tujuan</span>
-                  <span className="text-red-500">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button type="button" onClick={() => setFormData({ ...formData, targetType: 'PTN' })}
-                    className={`p-4 rounded-xl border-2 transition-all ${formData.targetType === 'PTN' ? 'border-[#2563EB] bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
-                    <GraduationCap className={`w-6 h-6 mx-auto mb-2 ${formData.targetType === 'PTN' ? 'text-[#2563EB]' : 'text-gray-600'}`} />
-                    <p className="font-semibold text-gray-900">PTN</p>
-                    <p className="text-xs text-gray-600 mt-1">SNBP, SNBT, Mandiri</p>
-                  </button>
-                  <button type="button" onClick={() => setFormData({ ...formData, targetType: 'Sekdin', targetMajor: '' })}
-                    className={`p-4 rounded-xl border-2 transition-all ${formData.targetType === 'Sekdin' ? 'border-[#2563EB] bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
-                    <Trophy className={`w-6 h-6 mx-auto mb-2 ${formData.targetType === 'Sekdin' ? 'text-[#2563EB]' : 'text-gray-600'}`} />
-                    <p className="font-semibold text-gray-900">Sekolah Kedinasan</p>
-                    <p className="text-xs text-gray-600 mt-1">STAN, STIS, IPDN, dll</p>
-                  </button>
-                </div>
-              </div>
-
-              {formData.targetType && (
-                <div className={formData.targetType === 'PTN' ? 'grid grid-cols-2 gap-4' : 'space-y-4'}>
-                  <div>
-                    <label className="flex items-center space-x-2 text-sm font-semibold text-gray-700 mb-2">
-                      <GraduationCap className="w-4 h-4" />
-                      <span>{formData.targetType === 'PTN' ? 'Universitas Tujuan' : 'Sekolah Kedinasan'}</span>
-                      <span className="text-red-500">*</span>
-                    </label>
-                    {formData.targetType === 'PTN' ? (
-                      <UniversityPicker value={formData.targetUniversity} zClass="z-30"
-                              onChange={name => setFormData(f => ({...f, targetUniversity: name, targetMajor: name === f.targetUniversity ? f.targetMajor : ''}))} />
-                    ) : (
-                      <Input name="targetUniversity" placeholder="STAN / STIS / IPDN / STIN"
-                        value={formData.targetUniversity} onChange={handleChange} />
-                    )}
-                  </div>
-
-                  {formData.targetType === 'PTN' && (
-                    <div>
-                      <label className="flex items-center space-x-2 text-sm font-semibold text-gray-700 mb-2">
-                        <Target className="w-4 h-4" /><span>Program Studi</span>
-                        <span className="text-red-500">*</span>
-                      </label>
-                      <MajorPicker universityName={formData.targetUniversity} value={formData.targetMajor}
-                              onChange={label => setFormData(f => ({...f, targetMajor: label}))} />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Goals */}
-              <div>
-                <label className="flex items-center space-x-2 text-sm font-semibold text-gray-700 mb-2">
-                  <Heart className="w-4 h-4" /><span>Harapan & Motivasi</span>
-                  <span className="text-red-500">*</span>
-                </label>
-                <textarea name="goals" rows={4}
-                  placeholder="Ceritakan apa motivasi dan harapanmu dalam mengikuti program ini..."
-                  value={formData.goals} onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all resize-none" />
-              </div>
-            </div>
-
-            <div className="p-6 border-t border-gray-200 bg-gray-50 flex justify-end space-x-3">
-              <Button variant="ghost" onClick={() => setShowAssessment(false)}>Nanti Saja</Button>
-              <Button variant="primary" onClick={handleAssessmentSave}
-                disabled={!formData.school || !formData.phone || !formData.targetType || !formData.targetUniversity || !formData.goals}>
-                <Save className="w-4 h-4 mr-2" />Simpan Data
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
+import { sanitizeProfileInput, isProfileComplete } from './profile';
 
 @Injectable()
 export class UsersService {
@@ -49,6 +50,25 @@ export class UsersService {
   async update(id: number, data: Partial<User>): Promise<User> {
     await this.userRepo.update(id, data as any);
     return this.findOne(id);
+  }
+
+  /** Peserta mengubah profilnya sendiri — hanya field profil, status lengkap dihitung server. */
+  async updateOwnProfile(id: number, body: any): Promise<User> {
+    const data = sanitizeProfileInput(body);
+    const current = await this.findOne(id);
+    const merged = { ...current, ...data };
+    if (merged.targetType === 'Sekdin') data.targetMajor = merged.targetMajor = null as any;
+    data.profileCompleted = isProfileComplete(merged);
+    return this.update(id, data);
+  }
+
+  /** Tolak aksi (ambil/pesan paket) jika profil peserta belum lengkap. Admin dikecualikan. */
+  async assertProfileComplete(id: number): Promise<void> {
+    const user = await this.findOne(id);
+    if (user.role === 'admin') return;
+    if (!isProfileComplete(user)) {
+      throw new ForbiddenException('Lengkapi profil kamu terlebih dahulu sebelum memilih paket.');
+    }
   }
 
   async findAll(): Promise<User[]> {

@@ -66,7 +66,7 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       await register(name, email, password);
-      navigate('/dashboard');
+      navigate('/lengkapi-profil');
     } catch (error: any) {
       setPopup({
         type: 'error',

@@ -24,10 +24,10 @@ export class UsersController {
     return this.usersService.findOne(req.user.id);
   }
 
+  // Hanya field profil yang diterima (lihat users/profile.ts); profileCompleted dihitung server
   @Put('profile/me')
   updateProfileMe(@Request() req: any, @Body() body: any) {
-    const { password: _password, role: _role, ...safeData } = body;
-    return this.usersService.update(req.user.id, safeData);
+    return this.usersService.updateOwnProfile(req.user.id, body);
   }
 
   @Get('profile')
@@ -37,8 +37,7 @@ export class UsersController {
 
   @Put('profile')
   updateProfile(@Request() req: any, @Body() body: any) {
-    const { password: _password, role: _role, ...safeData } = body;
-    return this.usersService.update(req.user.id, safeData);
+    return this.usersService.updateOwnProfile(req.user.id, body);
   }
 
   // FIX #5: Upload foto profil ke server — bukan base64 localStorage

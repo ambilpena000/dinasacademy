@@ -27,6 +27,7 @@ import AdminUniversities from './pages/admin/AdminUniversities';
 import AdminTryouts from './pages/admin/AdminTryouts';
 import AdminPackages from './pages/admin/AdminPackages';
 import PesananPage from './pages/PesananPage';
+import CompleteProfilePage from './pages/CompleteProfilePage';
 
 import { BrandLogo } from './components/BrandLogo';
 // Protected Route Component
@@ -35,6 +36,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+  // Peserta wajib melengkapi profil dulu sebelum masuk halaman lain (termasuk pilih paket)
+  if (user.role !== 'admin' && !user.profileCompleted) {
+    return <Navigate to="/lengkapi-profil" replace />;
   }
   return <>{children}</>;
 }
@@ -322,6 +327,9 @@ function AppContent() {
           </PublicRoute>
         } 
       />
+
+      {/* Wajib setelah daftar/login: lengkapi profil sebelum memilih paket */}
+      <Route path="/lengkapi-profil" element={<CompleteProfilePage />} />
 
       {/* Protected Routes */}
       <Route 

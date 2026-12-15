@@ -42,7 +42,7 @@ interface AuthContextType {
   logout: () => void;
   register: (name: string, email: string, password: string) => Promise<void>;
   purchasePackage: (packageType: 'PTN Premium' | 'SKD' | 'STIS') => void;
-  updateProfile: (data: Partial<User>) => void;
+  updateProfile: (data: Partial<User>) => Promise<User | null>;
   changePassword: (oldPassword: string, newPassword: string) => Promise<boolean>;
   orders: Order[];
   ordersLoading: boolean;
@@ -213,16 +213,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // ── UPDATE PROFILE ────────────────────────────────────────────────
-  const updateProfile = (data: Partial<User>) => {
-    if (!user) return;
-    const updated: User = { ...user, ...data };
-    updated.profileCompleted = !!(
-      updated.phone && updated.school &&
-      updated.targetUniversity && updated.targetType && updated.goals
-    );
+  // Disimpan ke server dulu; status profileCompleted ditentukan server.
+  // Melempar error (mis. nomor HP tidak valid) agar form bisa menampilkannya.
+  const updateProfile = async (data: Partial<User>): Promise<User | null> => {
+    if (!user) return null;
+    const fresh = await api.updateProfile(data);
+    const updated: User = {
+      ...user,
+      ...fresh,
+      id:   String(fresh?.id ?? user.id),
+      role: (fresh?.role ?? user.role) === 'admin' ? 'admin' : 'user',
+    };
     setUser(updated);
     localStorage.setItem('user', JSON.stringify(updated));
-    api.updateProfile({ ...data, profileCompleted: updated.profileCompleted }).catch(() => {});
+    return updated;
   };
 
   const purchasePackage = (packageType: 'PTN Premium' | 'SKD' | 'STIS') => {
