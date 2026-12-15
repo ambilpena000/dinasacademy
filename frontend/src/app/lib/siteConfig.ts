@@ -7,12 +7,12 @@ export const WA_ADMIN = '6282244135283';
 
 /** Akun yang wajib di-follow peserta untuk mengaktifkan paket gratis. */
 export const INSTAGRAM = {
-  username: 'dinasacademy',                          // tanpa "@"  ← GANTI sesuai akun asli
-  url: 'https://www.instagram.com/dinasacademy/',    // ← GANTI sesuai akun asli
+  username: 'ambilpena',                          // tanpa "@"  ← GANTI sesuai akun asli
+  url: 'https://www.instagram.com/ambilpena.id/',    // ← GANTI sesuai akun asli
 };
 export const TIKTOK = {
-  username: 'dinasacademy',                          // tanpa "@"  ← GANTI sesuai akun asli
-  url: 'https://www.tiktok.com/@dinasacademy',       // ← GANTI sesuai akun asli
+  username: 'ambilpena',                          // tanpa "@"  ← GANTI sesuai akun asli
+  url: 'https://www.tiktok.com/@ambilpena',       // ← GANTI sesuai akun asli
 };
 
 /** Jumlah teman yang harus dibagikan info promo. */
