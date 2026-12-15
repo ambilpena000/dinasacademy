@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth, Order } from '../../context/AuthContext';
 import AdminLayout from './AdminLayout';
+import { isFreeOrder, toWaNumber, waLink, INSTAGRAM, TIKTOK, SHARE_FRIENDS } from '../../lib/siteConfig';
 
 function formatRupiah(n: number) { return 'Rp ' + n.toLocaleString('id-ID'); }
 function formatDate(iso: string) {
@@ -49,7 +50,14 @@ function ConfirmModal({ type, order, onConfirm, onClose, loading }: {
         <h3 className="text-base font-bold text-gray-900 text-center mb-1">{isActivate ? 'Aktifkan Paket?' : 'Tolak Pesanan?'}</h3>
         <p className="text-sm text-gray-500 text-center mb-1">{isActivate ? 'Paket akan langsung aktif untuk:' : 'Pesanan dari:'}</p>
         <p className="text-sm font-semibold text-center text-gray-800 mb-1">{order.userName}</p>
-        <p className="text-xs text-center text-[#2563EB] mb-5">{order.packageName} — {formatRupiah(order.amount)}</p>
+        <p className={`text-xs text-center text-[#2563EB] ${isFreeOrder(order) ? 'mb-2' : 'mb-5'}`}>{order.packageName} — {isFreeOrder(order) ? 'GRATIS' : formatRupiah(order.amount)}</p>
+        {isFreeOrder(order) && (
+          <p className={`text-xs text-center rounded-lg px-3 py-2 mb-5 ${isActivate ? 'bg-yellow-50 text-yellow-800' : 'bg-gray-50 text-gray-600'}`}>
+            {isActivate
+              ? `Pastikan bukti follow IG, TikTok & share ke ${SHARE_FRIENDS} teman sudah dicek di WhatsApp.`
+              : 'Peserta bisa mengajukan ulang setelah melengkapi syarat.'}
+          </p>
+        )}
         <div className="flex gap-3">
           <button onClick={onClose} disabled={loading} className="flex-1 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-all disabled:opacity-50">Batal</button>
           <button onClick={onConfirm} disabled={loading} className={`flex-1 py-2.5 rounded-xl text-sm font-semibold text-white transition-all flex items-center justify-center gap-2 disabled:opacity-70 ${isActivate ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600'}`}>
@@ -68,6 +76,15 @@ function ConfirmModal({ type, order, onConfirm, onClose, loading }: {
 function DetailModal({ order, onClose, onActivate, onReject }: {
   order: Order; onClose: () => void; onActivate: () => void; onReject: () => void;
 }) {
+  const free = isFreeOrder(order);
+  const userWa = toWaNumber(order.userPhone);
+  const notifText = free
+    ? (order.status === 'active'
+        ? `Halo ${order.userName}, bukti follow & share kamu sudah kami cek ✅. Paket *${order.packageName}* sudah AKTIF — selamat belajar!`
+        : order.status === 'rejected'
+        ? `Halo ${order.userName}, bukti untuk paket *${order.packageName}* belum lengkap ❌. Pastikan sudah follow IG @${INSTAGRAM.username}, TikTok @${TIKTOK.username}, dan share ke ${SHARE_FRIENDS} teman, lalu ajukan ulang.`
+        : `Halo ${order.userName}, kami dari Dinas Academy. Untuk aktivasi paket *${order.packageName}*, mohon kirim screenshot bukti follow IG @${INSTAGRAM.username}, TikTok @${TIKTOK.username}, dan share ke ${SHARE_FRIENDS} teman ya.`)
+    : `Halo ${order.userName}, pembayaran paket *${order.packageName}* kamu sudah ${order.status === 'active' ? 'dikonfirmasi ✅. Selamat belajar!' : 'ditolak ❌. Silakan hubungi kami.'}`;
   return (
     <motion.div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center px-4"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
@@ -79,20 +96,30 @@ function DetailModal({ order, onClose, onActivate, onReject }: {
         <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
         <h3 className="text-base font-bold text-gray-900 mb-4">Detail Pesanan</h3>
         <div className="space-y-3 mb-5">
-          {[
+          {(free ? [
             ['ID Pesanan', order.id],
             ['Nama', order.userName],
             ['Email', order.userEmail],
+            ['No. HP / WA', order.userPhone || '-'],
+            ['Paket', order.packageName],
+            ['Harga', '🎁 GRATIS'],
+            ['Syarat', `Follow IG @${INSTAGRAM.username}, TikTok @${TIKTOK.username}, share ${SHARE_FRIENDS} teman`],
+            ['Tanggal', formatDate(order.createdAt)],
+          ] : [
+            ['ID Pesanan', order.id],
+            ['Nama', order.userName],
+            ['Email', order.userEmail],
+            ['No. HP / WA', order.userPhone || '-'],
             ['Paket', order.packageName],
             ['Harga Paket', formatRupiah(order.amount)],
             ['Kode Unik', `+${order.uniqueCode || '-'}`],
             ['Total Transfer ⚡', formatRupiah(order.totalAmount || order.amount)],
             ['Metode', order.paymentMethod === 'transfer' ? '🏦 Transfer Bank BCA 1234567890' : '💳 E-Wallet 0812-3456-7890'],
             ['Tanggal', formatDate(order.createdAt)],
-          ].map(([label, value]) => (
-            <div key={label} className={`flex justify-between items-center py-2 border-b border-gray-100 last:border-0 ${label === 'Total Transfer ⚡' ? 'bg-yellow-50 rounded-xl px-2 -mx-2' : ''}`}>
+          ]).map(([label, value]) => (
+            <div key={label} className={`flex justify-between items-center gap-4 py-2 border-b border-gray-100 last:border-0 ${label === 'Total Transfer ⚡' ? 'bg-yellow-50 rounded-xl px-2 -mx-2' : ''}`}>
               <span className={`text-sm ${label === 'Total Transfer ⚡' ? 'font-bold text-gray-800' : 'text-gray-500'}`}>{label}</span>
-              <span className={`text-sm font-semibold ${label === 'Total Transfer ⚡' ? 'text-[#2563EB] text-base font-black' : label === 'Kode Unik' ? 'text-yellow-600' : 'text-gray-900'}`}>{value}</span>
+              <span className={`text-sm font-semibold text-right ${label === 'Total Transfer ⚡' ? 'text-[#2563EB] text-base font-black' : label === 'Kode Unik' ? 'text-yellow-600' : 'text-gray-900'}`}>{value}</span>
             </div>
           ))}
           <div className="flex justify-between items-center py-2">
@@ -110,10 +137,10 @@ function DetailModal({ order, onClose, onActivate, onReject }: {
             </button>
           </div>
         )}
-        <a href={`https://wa.me/?text=Halo%20${encodeURIComponent(order.userName)},%20pembayaran%20paket%20*${encodeURIComponent(order.packageName)}*%20kamu%20sudah%20${order.status === 'active' ? 'dikonfirmasi%20✅.%20Selamat%20belajar!' : 'ditolak%20❌.%20Silakan%20hubungi%20kami.'}`}
+        <a href={userWa ? waLink(notifText, userWa) : `https://wa.me/?text=${encodeURIComponent(notifText)}`}
           target="_blank" rel="noopener noreferrer"
           className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#25D366] to-[#128C7E] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-all">
-          <MessageCircle className="w-4 h-4" /> Kirim Notif WA ke User
+          <MessageCircle className="w-4 h-4" /> {free && order.status === 'pending' ? 'Chat Peserta (minta bukti)' : 'Kirim Notif WA ke User'}
         </a>
       </motion.div>
     </motion.div>
@@ -265,8 +292,14 @@ export default function AdminOrders() {
                     <p className="text-xs text-gray-400">{formatDate(order.createdAt)}</p>
                   </div>
                   <div className="col-span-2">
-                    <p className="text-sm font-bold text-gray-900">{formatRupiah(order.totalAmount || order.amount)}</p>
-                    <p className="text-xs text-gray-400">Paket: {formatRupiah(order.amount)}</p>
+                    {isFreeOrder(order) ? (
+                      <p className="text-sm font-bold text-emerald-600">GRATIS</p>
+                    ) : (
+                      <>
+                        <p className="text-sm font-bold text-gray-900">{formatRupiah(order.totalAmount || order.amount)}</p>
+                        <p className="text-xs text-gray-400">Paket: {formatRupiah(order.amount)}</p>
+                      </>
+                    )}
                   </div>
                   <div className="col-span-1">
                     <span className="inline-flex items-center px-2 py-1 rounded-lg bg-yellow-100 text-yellow-700 text-xs font-black">
@@ -274,7 +307,7 @@ export default function AdminOrders() {
                     </span>
                   </div>
                   <div className="col-span-1">
-                    <span className="text-xs text-gray-500">{order.paymentMethod === 'transfer' ? '🏦 Transfer' : '💳 E-Wallet'}</span>
+                    <span className="text-xs text-gray-500">{isFreeOrder(order) ? '🎁 Follow & Share' : order.paymentMethod === 'transfer' ? '🏦 Transfer' : '💳 E-Wallet'}</span>
                   </div>
                   <div className="col-span-1">
                     <StatusBadge status={order.status} />

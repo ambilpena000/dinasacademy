@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef } from 'react';
 import { motion } from 'motion/react';
 import { MessageCircle } from 'lucide-react';
 
+import { WA_ADMIN } from '../lib/siteConfig';
 // Komponen WA Draggable — posisi default kanan bawah
 // Bisa digeser ke mana saja, tidak buka WA saat drag
 export default function DraggableWA() {
@@ -65,7 +66,7 @@ export default function DraggableWA() {
   const handleClick = () => {
     if (hasDragged) return;
     window.open(
-      'https://wa.me/6282244135283?text=Halo%20DINAS%20ACADEMY,%20saya%20ingin%20bertanya%20tentang%20program%20belajar',
+      `https://wa.me/${WA_ADMIN}?text=Halo%20DINAS%20ACADEMY,%20saya%20ingin%20bertanya%20tentang%20program%20belajar`,
       '_blank'
     );
   };

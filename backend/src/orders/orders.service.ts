@@ -1,8 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Order } from './order.entity';
 import { Package } from '../packages/package.entity';
+
+/** Metode "pembayaran" untuk paket gratis bersyarat (follow IG, TikTok & share ke 5 teman). */
+export const FREE_PAYMENT_METHOD = 'gratis';
 
 @Injectable()
 export class OrdersService {
@@ -52,12 +55,17 @@ export class OrdersService {
   async claimFree(userId: number, packageId: number): Promise<{ order: Order; pkg: Package; alreadyClaimed: boolean }> {
     const pkg = await this.activePackage(packageId);
     if (!pkg.isFree) throw new BadRequestException('Paket ini berbayar');
-    const existing = await this.orderRepo.findOne({ where: { userId, packageId: pkg.id, status: 'active' } });
+    // Sudah aktif atau sedang menunggu verifikasi → jangan buat pesanan ganda
+    const existing = await this.orderRepo.findOne({
+      where: { userId, packageId: pkg.id, status: In(['active', 'pending']) },
+      order: { createdAt: 'DESC' },
+    });
     if (existing) return { order: existing, pkg, alreadyClaimed: true };
+    // Paket gratis aktif setelah admin memeriksa bukti follow IG, TikTok & share ke 5 teman (via WhatsApp)
     const order = await this.orderRepo.save(this.orderRepo.create({
       userId, packageId: pkg.id, packageName: pkg.name, packageType: pkg.type,
-      amount: 0, uniqueCode: 0, totalAmount: 0, paymentMethod: 'Gratis',
-      status: 'active', activatedAt: new Date(), activatedBy: 'otomatis (paket gratis)',
+      amount: 0, uniqueCode: 0, totalAmount: 0, paymentMethod: FREE_PAYMENT_METHOD,
+      status: 'pending',
     }));
     return { order, pkg, alreadyClaimed: false };
   }

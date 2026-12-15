@@ -6,13 +6,14 @@ export interface Order {
   userId: string;
   userName: string;
   userEmail: string;
+  userPhone?: string;
   packageId?: number;
   packageType: 'PTN Premium' | 'SKD' | 'STIS';
   packageName: string;
   amount: number;
   uniqueCode: number;
   totalAmount: number;
-  paymentMethod: 'transfer' | 'ewallet';
+  paymentMethod: 'transfer' | 'ewallet' | 'gratis' | string;
   status: 'pending' | 'active' | 'rejected';
   createdAt: string;
   activatedAt?: string;
@@ -61,6 +62,7 @@ function mapOrder(o: any): Order {
     userId:        String(o.userId),
     userName:      o.user?.name   || o.userName  || '',
     userEmail:     o.user?.email  || o.userEmail || '',
+    userPhone:     o.user?.phone  || undefined,
     packageId:     o.packageId ?? undefined,
     packageType:   o.packageType,
     packageName:   o.packageName,

@@ -156,8 +156,9 @@ export default function AdminPackages() {
       )}
 
       <div className="mb-5 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-        <b>Cara kerja:</b> paket <b>Gratis</b> langsung aktif saat peserta menekan "Ambil Gratis" (tanpa pembayaran &amp; tanpa konfirmasi).
-        Paket <b>Berbayar</b> masuk ke menu Pesanan dan aktif setelah Anda konfirmasi. Peserta mendapat try out yang dicentang
+        <b>Cara kerja:</b> paket <b>Gratis</b> diajukan peserta setelah follow Instagram &amp; TikTok dan share ke 5 teman; buktinya dikirim ke WhatsApp admin.
+        Pengajuan masuk ke menu <b>Pesanan</b> (status Menunggu) dan aktif setelah Anda cek buktinya lalu klik <b>Aktifkan</b>.
+        Paket <b>Berbayar</b> juga masuk ke menu Pesanan dan aktif setelah Anda konfirmasi pembayarannya. Peserta mendapat try out yang dicentang
         pada paket; bila tidak ada yang dicentang, peserta mendapat semua try out sesuai jenis paket. Paket nonaktif tidak tampil ke peserta.
       </div>
 

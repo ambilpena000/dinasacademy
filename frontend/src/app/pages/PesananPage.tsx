@@ -4,9 +4,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Package, Clock, CheckCircle, XCircle,
   ChevronDown, ChevronUp, ArrowRight, ShoppingBag,
-  CreditCard, Smartphone
+  CreditCard, Smartphone, Gift
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { isFreeOrder, INSTAGRAM, TIKTOK, SHARE_FRIENDS, waLink } from '../lib/siteConfig';
 
 interface MyOrder {
   id: string;
@@ -15,7 +16,7 @@ interface MyOrder {
   amount: number;
   uniqueCode: number;
   totalAmount: number;
-  paymentMethod: 'transfer' | 'ewallet';
+  paymentMethod: string;
   status: 'pending' | 'active' | 'rejected';
   createdAt: string;
   activatedAt?: string;
@@ -48,6 +49,7 @@ function StatusBadge({ status }: { status: MyOrder['status'] }) {
 
 function OrderCard({ order }: { order: MyOrder }) {
   const [expanded, setExpanded] = useState(false);
+  const free = isFreeOrder(order);
 
   return (
     <motion.div
@@ -76,8 +78,8 @@ function OrderCard({ order }: { order: MyOrder }) {
       <div className="px-5 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 mb-1">Total Transfer</p>
-            <p className="text-xl font-black text-gray-900">{formatRupiah(order.totalAmount)}</p>
+            <p className="text-xs text-gray-500 mb-1">{free ? 'Harga' : 'Total Transfer'}</p>
+            <p className={`text-xl font-black ${free ? 'text-emerald-600' : 'text-gray-900'}`}>{free ? 'GRATIS' : formatRupiah(order.totalAmount)}</p>
             {order.uniqueCode > 0 && (
               <p className="text-xs text-yellow-600 font-medium mt-0.5">
                 Harga paket {formatRupiah(order.amount)} + kode unik +{order.uniqueCode}
@@ -87,7 +89,9 @@ function OrderCard({ order }: { order: MyOrder }) {
           <div className="text-right">
             <p className="text-xs text-gray-500 mb-1">Metode</p>
             <div className="flex items-center gap-1.5 text-sm font-semibold text-gray-700">
-              {order.paymentMethod === 'transfer'
+              {free
+                ? <><Gift className="w-4 h-4 text-emerald-500" /> Follow & Share</>
+                : order.paymentMethod === 'transfer'
                 ? <><CreditCard className="w-4 h-4 text-blue-500" /> Transfer Bank</>
                 : <><Smartphone className="w-4 h-4 text-purple-500" /> E-Wallet</>
               }
@@ -111,11 +115,25 @@ function OrderCard({ order }: { order: MyOrder }) {
         {/* Pending info */}
         {order.status === 'pending' && (
           <div className="mt-4 p-3 bg-yellow-50 rounded-xl border border-yellow-200">
-            <p className="text-xs font-semibold text-yellow-700 mb-1">⏳ Menunggu konfirmasi admin</p>
+            <p className="text-xs font-semibold text-yellow-700 mb-1">⏳ Menunggu {free ? 'verifikasi' : 'konfirmasi'} admin</p>
+            {free ? (
+              <>
+                <p className="text-xs text-yellow-600">
+                  Admin sedang memeriksa bukti follow Instagram @{INSTAGRAM.username}, TikTok @{TIKTOK.username},
+                  dan share ke {SHARE_FRIENDS} teman yang kamu kirim via WhatsApp. Paket aktif setelah bukti dinyatakan lengkap.
+                </p>
+                <a href={waLink(`Halo Admin Dinas Academy, saya ingin mengirim bukti follow & share untuk aktivasi *${order.packageName}* (pesanan #${order.id}).`)}
+                  target="_blank" rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold">
+                  Kirim / Kirim Ulang Bukti via WhatsApp
+                </a>
+              </>
+            ) : (
             <p className="text-xs text-yellow-600">
               Pastikan kamu sudah melakukan transfer sebesar <strong>{formatRupiah(order.totalAmount)}</strong> ke rekening yang tertera.
               Konfirmasi biasanya dilakukan dalam 1×24 jam.
             </p>
+            )}
           </div>
         )}
 
@@ -124,7 +142,9 @@ function OrderCard({ order }: { order: MyOrder }) {
           <div className="mt-4 p-3 bg-red-50 rounded-xl border border-red-200">
             <p className="text-xs font-semibold text-red-700 mb-1">❌ Pesanan ditolak</p>
             <p className="text-xs text-red-600">
-              Pesanan ini ditolak oleh admin. Hubungi kami via WhatsApp jika ini adalah kesalahan.
+              {free
+                ? 'Bukti follow & share belum memenuhi syarat. Lengkapi lalu ajukan ulang dari halaman Paket.'
+                : 'Pesanan ini ditolak oleh admin. Hubungi kami via WhatsApp jika ini adalah kesalahan.'}
             </p>
           </div>
         )}
@@ -143,7 +163,13 @@ function OrderCard({ order }: { order: MyOrder }) {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               className="mt-3 space-y-2 text-xs border-t border-gray-100 pt-3">
-              {[
+              {(free ? [
+                ['ID Pesanan', `#${order.id}`],
+                ['Paket', order.packageName],
+                ['Harga', 'GRATIS'],
+                ['Syarat', `Follow IG & TikTok + share ke ${SHARE_FRIENDS} teman`],
+                ['Tanggal Pengajuan', formatDate(order.createdAt)],
+              ] : [
                 ['ID Pesanan', `#${order.id}`],
                 ['Paket', order.packageName],
                 ['Harga Paket', formatRupiah(order.amount)],
@@ -151,7 +177,7 @@ function OrderCard({ order }: { order: MyOrder }) {
                 ['Total Transfer', formatRupiah(order.totalAmount)],
                 ['Metode Pembayaran', order.paymentMethod === 'transfer' ? 'Transfer Bank BCA' : 'E-Wallet'],
                 ['Tanggal Pesan', formatDate(order.createdAt)],
-              ].map(([label, value]) => (
+              ]).map(([label, value]) => (
                 <div key={label} className="flex justify-between items-center">
                   <span className="text-gray-500">{label}</span>
                   <span className="font-semibold text-gray-800">{value}</span>

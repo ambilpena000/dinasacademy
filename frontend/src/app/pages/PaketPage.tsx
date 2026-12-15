@@ -16,11 +16,13 @@ import { Footer } from '../components/Footer';
 import { api } from '../lib/api';
 import { mapPackage, rupiah, isSnbtPackage } from '../lib/packages';
 import { PackagePrice, PromoRibbon } from '../components/PackagePrice';
+import { FreeClaimModal } from '../components/FreeClaimModal';
+import { WA_ADMIN, SHARE_FRIENDS } from '../lib/siteConfig';
 
 export default function PaketPage() {
   const { user, addOrder, refreshUser, refreshOrders, orders } = useAuth();
-  const [claiming, setClaiming] = useState<string | null>(null);
-  const [claimMessage, setClaimMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  // Paket gratis: jendela syarat (follow IG, TikTok, share ke teman) yang sedang dibuka
+  const [freeModalPkg, setFreeModalPkg] = useState<any | null>(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const packageIdFromUrl = searchParams.get('package');
@@ -104,30 +106,30 @@ export default function PaketPage() {
   const popularPackages = filteredPackages.filter(p => p.isPopular);
   const otherPackages = filteredPackages.filter(p => !p.isPopular);
 
-  // Check if package is subscribed
-  const isPackageSubscribed = (pkg: any) =>
-    orders.some((o) => o.status === 'active' && o.packageName === pkg.name);
+  const ordersOf = (pkg: any) =>
+    orders.filter((o) => (o.packageId != null ? o.packageId === pkg.rawId : o.packageName === pkg.name));
 
-  // Paket gratis: langsung aktif tanpa pembayaran. Paket berbayar: ke halaman pembayaran.
-  const handleSelectPackage = async (pkg: any) => {
+  // Check if package is subscribed
+  const isPackageSubscribed = (pkg: any) => ordersOf(pkg).some((o) => o.status === 'active');
+  // Paket gratis yang sudah diajukan dan menunggu verifikasi admin
+  const isPackagePending = (pkg: any) => ordersOf(pkg).some((o) => o.status === 'pending');
+
+  // Paket gratis: buka syarat aktivasi (follow & share → kirim bukti ke admin via WA).
+  // Paket berbayar: ke halaman pembayaran.
+  const handleSelectPackage = (pkg: any) => {
     if (isPackageSubscribed(pkg)) return;
     if (!pkg.isFree) {
       setSelectedPackage(pkg);
       setCheckoutMode(true);
       return;
     }
-    setClaiming(pkg.id);
-    setClaimMessage(null);
-    try {
-      await api.claimFreePackage(pkg.rawId);
-      await Promise.all([refreshUser(), refreshOrders()]);
-      setClaimMessage({ type: 'ok', text: `🎉 ${pkg.name} berhasil diaktifkan GRATIS! Mengarahkan ke Try Out...` });
-      setTimeout(() => navigate('/tryout'), 1500);
-    } catch (err: any) {
-      setClaimMessage({ type: 'error', text: err?.message || 'Gagal mengambil paket gratis. Coba lagi.' });
-    } finally {
-      setClaiming(null);
-    }
+    setFreeModalPkg(pkg);
+  };
+
+  // Buat pengajuan (pesanan pending) — admin mengaktifkan setelah cek bukti di WhatsApp
+  const submitFreeClaim = async (pkg: any) => {
+    await api.claimFreePackage(pkg.rawId);
+    await Promise.all([refreshUser(), refreshOrders()]);
   };
 
 
@@ -477,7 +479,7 @@ export default function PaketPage() {
 
                 {/* Selalu tampilkan tombol WA — klik buka WA, saat kembali card konfirmasi muncul */}
                 <a
-                  href={`https://wa.me/6282244135283?text=Halo%20Dinas%20Academy,%20saya%20ingin%20konfirmasi%20pembayaran%20%F0%9F%8E%AF%0A%0APaket%3A%20*${encodeURIComponent(selectedPackage?.name || '')}*%0AMetode%3A%20${paymentMethod === 'transfer' ? 'Transfer%20Bank%20BCA' : 'E-Wallet'}%0ANominal%3A%20*Rp%20${totalTransfer.toLocaleString('id-ID')}*%0AKode%20Unik%3A%20*${uniqueCode}*%0A%0ANama%3A%20${encodeURIComponent(user?.name || '')}%0AEmail%3A%20${encodeURIComponent(user?.email || '')}`}
+                  href={`https://wa.me/${WA_ADMIN}?text=Halo%20Dinas%20Academy,%20saya%20ingin%20konfirmasi%20pembayaran%20%F0%9F%8E%AF%0A%0APaket%3A%20*${encodeURIComponent(selectedPackage?.name || '')}*%0AMetode%3A%20${paymentMethod === 'transfer' ? 'Transfer%20Bank%20BCA' : 'E-Wallet'}%0ANominal%3A%20*Rp%20${totalTransfer.toLocaleString('id-ID')}*%0AKode%20Unik%3A%20*${uniqueCode}*%0A%0ANama%3A%20${encodeURIComponent(user?.name || '')}%0AEmail%3A%20${encodeURIComponent(user?.email || '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={handleConfirmViaWA}
@@ -612,7 +614,7 @@ export default function PaketPage() {
             {hasFreePackage ? 'Program Gratis Persiapan SNBT' : 'Pilih Jalur Impianmu'}
           </h2>
           <p className="text-gray-600">
-            {hasFreePackage ? 'Ambil paketnya sekarang — langsung aktif tanpa pembayaran selama promo berlaku' : 'Kami punya program khusus untuk setiap tujuanmu'}
+            {hasFreePackage ? `Cukup follow Instagram & TikTok kami dan share ke ${SHARE_FRIENDS} teman — tanpa bayar selama promo berlaku` : 'Kami punya program khusus untuk setiap tujuanmu'}
           </p>
         </div>
 
@@ -674,14 +676,10 @@ export default function PaketPage() {
       </motion.div>
 
       {/* Package Cards - Compact Grid Layout */}
-      {claimMessage && (
-        <div className={`max-w-xl mx-auto rounded-xl px-4 py-3 text-sm font-semibold text-center ${claimMessage.type === 'ok' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
-          {claimMessage.text}
-        </div>
-      )}
       <div className={`mx-auto grid gap-5 ${filteredPackages.length === 1 ? 'max-w-sm' : 'max-w-3xl md:grid-cols-2'}`}>
         {filteredPackages.map((pkg, index) => {
           const isSubscribed = isPackageSubscribed(pkg);
+          const isPending = !isSubscribed && isPackagePending(pkg);
           const isBest = pkg.isPopular;
           const isHighlighted = packageIdFromUrl === pkg.id;
           
@@ -707,6 +705,12 @@ export default function PaketPage() {
                 }`}
               >
                 {pkg.isFree && !isSubscribed && <PromoRibbon />}
+
+                {isPending && (
+                  <div className="absolute top-3 right-3 z-10">
+                    <Badge variant="yellow" className="text-xs font-bold">⏳ MENUNGGU VERIFIKASI</Badge>
+                  </div>
+                )}
 
                 {/* Best Badge - Simple */}
                 {isBest && (
@@ -791,6 +795,12 @@ export default function PaketPage() {
                     </div>
                   </div>
 
+                  {pkg.isFree && !isSubscribed && (
+                    <p className="text-[11px] text-center text-gray-500 mb-2 leading-snug">
+                      Syarat: follow Instagram & TikTok Dinas Academy + share ke {SHARE_FRIENDS} teman
+                    </p>
+                  )}
+
                   {/* CTA Button - Compact */}
                   <Button 
                     variant="primary"
@@ -798,13 +808,15 @@ export default function PaketPage() {
                     className={`w-full ${
                       isSubscribed
                         ? 'bg-green-600 hover:bg-green-600 border-none cursor-default'
+                        : isPending
+                        ? 'bg-yellow-500 hover:bg-yellow-600 border-none'
                         : 'bg-[#2563EB] hover:bg-[#1D4ED8] border-none'
                     }`}
                     onClick={() => !isSubscribed && handleSelectPackage(pkg)}
-                    disabled={isSubscribed || claiming === pkg.id}
+                    disabled={isSubscribed}
                   >
                     <span className="text-sm font-bold">
-                      {isSubscribed ? '✓ Paket Aktif' : claiming === pkg.id ? 'Mengaktifkan...' : pkg.isFree ? 'Ambil Gratis Sekarang' : 'Pilih Paket'}
+                      {isSubscribed ? '✓ Paket Aktif' : isPending ? '⏳ Menunggu Verifikasi · Kirim Ulang Bukti' : pkg.isFree ? 'Ambil Gratis Sekarang' : 'Pilih Paket'}
                     </span>
                   </Button>
                 </CardContent>
@@ -825,7 +837,7 @@ export default function PaketPage() {
           {
             icon: Play,
             title: 'Akses Instan',
-            description: hasFreePackage ? 'Paket gratis langsung aktif tanpa menunggu konfirmasi' : 'Langsung belajar setelah pembayaran berhasil',
+            description: hasFreePackage ? 'Paket gratis aktif setelah bukti follow & share diverifikasi admin' : 'Langsung belajar setelah pembayaran berhasil',
             color: 'from-blue-500 to-indigo-500'
           },
           {
@@ -873,7 +885,7 @@ export default function PaketPage() {
               </p>
               <div className="flex items-center justify-center">
                 <a
-                  href="https://wa.me/6282244135283?text=Halo%20Dinas%20Academy,%20saya%20ingin%20konsultasi%20pilihan%20paket"
+                  href={`https://wa.me/${WA_ADMIN}?text=Halo%20Dinas%20Academy,%20saya%20ingin%20konsultasi%20pilihan%20paket`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -891,6 +903,15 @@ export default function PaketPage() {
       {/* Footer */}
       <Footer />
 
+      {freeModalPkg && (
+        <FreeClaimModal
+          pkg={freeModalPkg}
+          user={user}
+          pending={isPackagePending(freeModalPkg)}
+          onSubmit={() => submitFreeClaim(freeModalPkg)}
+          onClose={() => setFreeModalPkg(null)}
+        />
+      )}
     </div>
   );
 }

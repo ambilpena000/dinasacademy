@@ -24,16 +24,13 @@ export class OrdersController {
     return this.ordersService.handlePaymentWebhook(body);
   }
 
-  // POST /orders/claim-free { packageId } — ambil paket gratis, langsung aktif
+  // POST /orders/claim-free { packageId } — ajukan paket gratis.
+  // Pesanan berstatus "pending"; admin mengaktifkan setelah cek bukti follow & share via WhatsApp.
   @Post('claim-free')
   async claimFree(@Request() req: any, @Body() body: { packageId: number }) {
     if (!body?.packageId) throw new BadRequestException('packageId wajib diisi');
     await this.usersService.assertProfileComplete(req.user.id);
-    const { order, pkg, alreadyClaimed } = await this.ordersService.claimFree(req.user.id, Number(body.packageId));
-    const user = await this.usersService.findOne(req.user.id);
-    if (!user.hasPurchasedPackage || !user.packageType) {
-      await this.usersService.update(req.user.id, { hasPurchasedPackage: true, packageType: pkg.type as any });
-    }
+    const { order, alreadyClaimed } = await this.ordersService.claimFree(req.user.id, Number(body.packageId));
     return { order, alreadyClaimed };
   }
 
