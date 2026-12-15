@@ -28,6 +28,7 @@ import AdminTryouts from './pages/admin/AdminTryouts';
 import AdminPackages from './pages/admin/AdminPackages';
 import PesananPage from './pages/PesananPage';
 
+import { BrandLogo } from './components/BrandLogo';
 // Protected Route Component
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -106,9 +107,7 @@ function AuthenticatedLayout({
       <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-gray-200 fixed h-full z-30">
         <div className="p-6">
           <Link to="/dashboard" className="flex items-center space-x-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center">
-              <Target className="w-6 h-6 text-white" />
-            </div>
+            <BrandLogo className="w-10 h-10" rounded="rounded-xl" />
             <span className="text-xl font-bold bg-gradient-to-r from-[#2563EB] to-[#3B82F6] bg-clip-text text-transparent">
               DINAS ACADEMY
             </span>
@@ -168,9 +167,7 @@ function AuthenticatedLayout({
           >
             <div className="p-6 flex justify-between items-center">
               <Link to="/dashboard" className="flex items-center space-x-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center">
-                  <Target className="w-6 h-6 text-white" />
-                </div>
+                <BrandLogo className="w-10 h-10" rounded="rounded-xl" />
                 <span className="text-xl font-bold bg-gradient-to-r from-[#2563EB] to-[#3B82F6] bg-clip-text text-transparent">
                   DINAS ACADEMY
                 </span>

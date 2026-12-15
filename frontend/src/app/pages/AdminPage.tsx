@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth, Order } from '../context/AuthContext';
 
+import { BrandLogo } from '../components/BrandLogo';
 // ── Helpers ────────────────────────────────────────────────────────
 function formatRupiah(n: number) {
   return 'Rp ' + n.toLocaleString('id-ID');
@@ -269,9 +270,7 @@ export default function AdminPage() {
         <aside className="w-64 bg-white border-r border-gray-200 flex flex-col fixed h-full z-30">
           <div className="p-6">
             <div className="flex items-center space-x-2">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center">
-                <Target className="w-6 h-6 text-white" />
-              </div>
+              <BrandLogo className="w-10 h-10" rounded="rounded-xl" />
               <div>
                 <span className="text-base font-bold bg-gradient-to-r from-[#2563EB] to-[#3B82F6] bg-clip-text text-transparent block leading-tight">
                   DINAS ACADEMY

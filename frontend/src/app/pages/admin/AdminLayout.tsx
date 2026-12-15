@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
+import { BrandLogo } from '../../components/BrandLogo';
 interface AdminLayoutProps {
   children: React.ReactNode;
   title: string;
@@ -53,9 +54,7 @@ export default function AdminLayout({ children, title, subtitle, actions }: Admi
         {/* Logo */}
         <div className="p-5 border-b border-gray-100">
           <Link to="/admin" className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center shadow-md shadow-blue-200">
-              <Target className="w-5 h-5 text-white" />
-            </div>
+            <BrandLogo className="w-9 h-9" rounded="rounded-xl" />
             <div>
               <span className="text-sm font-bold bg-gradient-to-r from-[#2563EB] to-[#3B82F6] bg-clip-text text-transparent block leading-tight">
                 DINAS ACADEMY

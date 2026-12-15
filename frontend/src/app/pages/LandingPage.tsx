@@ -19,6 +19,7 @@ import { PackagePrice, PromoRibbon } from '../components/PackagePrice';
 
 
 
+import { BrandLogo } from '../components/BrandLogo';
 export default function LandingPage() {
   const [packages, setPackages] = useState<any[]>([]);
   const [packagesLoading, setPackagesLoading] = useState(true);
@@ -59,9 +60,7 @@ export default function LandingPage() {
               className="flex items-center space-x-3"
               whileHover={{ scale: 1.02 }}
             >
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center shadow-lg">
-                <Sparkles className="w-6 h-6 text-white" />
-              </div>
+              <BrandLogo className="w-12 h-12" rounded="rounded-2xl" />
               <span className="text-2xl font-black">
                 <span className="bg-gradient-to-r from-[#2563EB] to-[#3B82F6] bg-clip-text text-transparent">DINAS</span>
                 <span className="text-gray-900"> ACADEMY</span>
@@ -459,9 +458,7 @@ export default function LandingPage() {
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div className="md:col-span-2">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center">
-                  <Sparkles className="w-6 h-6 text-white" />
-                </div>
+                <BrandLogo className="w-10 h-10" rounded="rounded-xl" />
                 <span className="text-xl font-black">DINAS ACADEMY</span>
               </div>
               <p className="text-gray-400 text-sm">Platform e-learning #1 di Indonesia untuk persiapan PTN & Sekolah Kedinasan.</p>
